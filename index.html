@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電影投票</title>
+<meta name="claude:search" content="一個電影投票網站：列出十部浪漫、奇幻與冒險電影，每部附上年份、導演與簡短介紹。觀看者點選喜歡的電影投下一票，下方以長條圖即時顯示排名與票數。深莓紫底色搭配玫瑰色重點，像電影院片單看板。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style id="s">
+:root{color-scheme:light dark;--bg:light-dark(#fff3f5,#22091b);--card:light-dark(#ffffff,#33122a);--ink:light-dark(#2a0b22,#fbe9ef);--mute:light-dark(#7a4a66,#d6a9bf);--line:light-dark(#f1cfda,#4d1f40);--acc:#e8466f;--acc2:light-dark(#ffd6e0,#5c1d42);--deep:#3a0d2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--deep);color:#fbe9ef;padding:36px 0 28px}
+header h1{font-size:clamp(32px,6vw,52px);font-weight:900}
+header p{margin:10px 0 0;color:#e7b9cc;max-width:60ch}
+.tally{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px;font-size:15px;color:#e7b9cc}
+.tally b{color:#fff;font-size:24px;font-family:"Noto Serif TC",serif;margin-right:4px}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px;padding:28px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card.mine{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.poster{height:120px;display:flex;align-items:flex-end;justify-content:space-between;padding:14px 16px;color:#fff}
+.poster span{font-family:"Noto Serif TC",serif;font-size:56px;font-weight:900;line-height:.9;opacity:.9}
+.poster small{font-size:13px;background:rgba(0,0,0,.28);padding:2px 10px;border-radius:99px}
+.body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-size:21px}
+.meta{font-size:13px;color:var(--mute);margin:0}
+.body p.desc{margin:0;font-size:15px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:8px}
+.count{font-size:14px;color:var(--mute)}
+.count b{font-size:20px;color:var(--ink)}
+.vote{min-height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--acc);background:transparent;color:var(--acc);font-weight:700}
+.vote:hover{background:var(--acc2)}
+.mine .vote{background:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>今晚看哪一部？</h1>
+    <p>十部片單，每人投一票，選出大家最想看的電影。想改票？直接點另一部即可。</p>
+    <div class="tally" id="tally"></div>
+    <p class="note" id="status" style="color:#c995ad"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+</main>
+
+<style>
+.res{background:var(--deep);color:#fbe9ef;padding:36px 0 44px}
+.res h2{font-size:clamp(26px,4vw,38px)}
+.res .lead{color:#e7b9cc;margin:8px 0 22px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;padding:7px 0}
+.row .n{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:22px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#a8577f;border-radius:6px;transition:width .4s}
+.row.top .bar i{background:var(--acc)}
+.row.top .n{font-weight:700;color:#fff}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+footer{padding:18px 0 28px;font-size:13px;color:var(--mute)}
+</style>
+<section class="res">
+  <div class="wrap">
+    <h2 id="leadTitle">目前排名</h2>
+    <p class="lead" id="leadText"></p>
+    <div id="bars"></div>
+  </div>
+</section>
+<footer class="wrap" id="foot">票數會存在這個頁面裡，所有能開啟此頁的人看到的是同一份結果。</footer>
+
+<script type="application/json" id="state">{"votes":{}}</script>
+<script>
+{
+const MOVIES=[
+ {id:"twilight",t:"暮光之城",y:2008,c:["#3b4a3f","#1d2420"],m:"導演 凱薩琳·哈德威克｜克莉絲汀·史都華、羅伯·派汀森",d:"高中女孩貝拉搬到陰雨綿綿的小鎮福克斯，愛上了神祕的同學愛德華，卻發現他是吸血鬼。一段危險又禁忌的青春戀曲。"},
+ {id:"titanic",t:"鐵達尼號",y:1997,c:["#1f4e6e","#0d2233"],m:"導演 詹姆斯·卡麥隆｜李奧納多·狄卡皮歐、凱特·溫絲蕾",d:"窮畫家傑克與上流千金蘿絲在首航的豪華郵輪上相戀，船卻撞上冰山。橫掃 11 座奧斯卡的經典愛情災難片。"},
+ {id:"romeo",t:"羅密歐與茱麗葉",y:1996,c:["#b0304a","#4a0f24"],m:"導演 巴茲·魯曼｜李奧納多·狄卡皮歐、克萊兒·丹妮絲",d:"把莎士比亞悲劇搬到現代海濱城市，槍枝取代刀劍、台詞保留原著。兩大家族的仇恨下，一對戀人走向命運。"},
+ {id:"narnia",t:"納尼亞傳奇",y:2005,c:["#5b7fa6","#23354d"],m:"導演 安德魯·亞當森｜獅子、女巫、魔衣櫥",d:"二戰時被疏散到鄉間的四兄妹，穿過一座衣櫥走進被白女巫冰封的魔法國度，與獅王亞斯藍並肩作戰。"},
+ {id:"roman",t:"羅馬假期",y:1953,c:["#8a7a62","#3a3226"],m:"導演 威廉·惠勒｜奧黛麗·赫本、葛雷哥萊·畢克",d:"逃離行程的公主在羅馬街頭遇上美國記者，度過一天自由又浪漫的假期。赫本憑此片拿下奧斯卡影后。"},
+ {id:"hours",t:"時時刻刻",y:2002,c:["#6d6a8f","#2c2a40"],m:"導演 史蒂芬·戴爾卓｜妮可·基嫚、茱莉安·摩爾、梅莉·史翠普",d:"三個不同年代的女性，因吳爾芙的小說《戴洛維夫人》在各自的一天裡交織。關於生命、選擇與孤獨的細膩之作。"},
+ {id:"danish",t:"丹麥女孩",y:2015,c:["#c07a5a","#5a2c1c"],m:"導演 湯姆·霍伯｜艾迪·瑞德曼、艾莉西亞·薇坎德",d:"取材自畫家莉莉·艾爾伯的真實故事，她是最早接受性別重置手術的人之一。妻子葛蕾妲一路相伴的深情與掙扎。"},
+ {id:"gatao2",t:"角頭2：王者再起",y:2018,c:["#7a1d1d","#260808"],m:"導演 李運傑｜台灣黑幫片",d:"延續《角頭》的世界，描寫地方角頭之間的兄弟情義、恩怨與世代交替，充滿台味與江湖氣的動作劇情片。"},
+ {id:"pirates",t:"神鬼奇航",y:2003,c:["#2b6b6a","#0f2a2a"],m:"導演 高爾·韋賓斯基｜強尼·戴普、奧蘭多·布魯、綺拉·奈特莉",d:"古怪又機靈的傑克船長，與鐵匠威爾聯手追擊受詛咒的黑珍珠號，搶救被擄走的伊莉莎白。熱鬧的海盜冒險。"},
+ {id:"josee",t:"喬瑟與虎與魚群（動畫）",y:2020,c:["#2f7fb0","#123a55"],m:"導演 田村幸太郎｜改編自田邊聖子短篇",d:"坐輪椅、嚮往大海的女孩喬瑟，遇上夢想潛水的大學生恒夫。兩人彼此陪伴，一起走出各自的困境。"}
+];
+const SCRIPT=document.currentScript.textContent;
+const STYLE_ALL=[...document.querySelectorAll('style')].map(s=>s.outerHTML);
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let state;try{state=JSON.parse($('state').textContent)}catch(e){state={votes:{}}}
+state.votes=state.votes||{};
+const KEY='movievote-mine';
+let mine=null;try{mine=localStorage.getItem(KEY)}catch(e){}
+let art=null,busy=false;
+
+function total(){return MOVIES.reduce((a,m)=>a+(state.votes[m.id]|0),0)}
+
+function render(){
+  const T=total();
+  $('tally').innerHTML=`<span><b>${MOVIES.length}</b>部電影</span><span><b>${T}</b>張票</span>`+(mine&&MOVIES.find(m=>m.id===mine)?`<span>你投給：<b style="font-size:18px">${esc(MOVIES.find(m=>m.id===mine).t)}</b></span>`:'');
+  $('grid').innerHTML=MOVIES.map(m=>{
+    const v=state.votes[m.id]|0,me=m.id===mine;
+    return `<article class="card${me?' mine':''}">
+      <div class="poster" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]})"><span>${esc(m.t[0])}</span><small>${m.y}</small></div>
+      <div class="body"><h3>${esc(m.t)}</h3><p class="meta">${esc(m.m)}</p><p class="desc">${esc(m.d)}</p>
+      <div class="foot"><span class="count"><b>${v}</b> 票</span>
+      <button class="vote" data-id="${m.id}" aria-pressed="${me}" ${busy?'disabled':''}>${me?'已投票':'投這部'}</button></div></div></article>`}).join('');
+  const sorted=[...MOVIES].sort((a,b)=>(state.votes[b.id]|0)-(state.votes[a.id]|0));
+  const max=Math.max(1,...sorted.map(m=>state.votes[m.id]|0));
+  const topV=state.votes[sorted[0].id]|0;
+  const leaders=sorted.filter(m=>(state.votes[m.id]|0)===topV&&topV>0);
+  $('leadTitle').textContent=T===0?'還沒有人投票':leaders.length>1?'目前並列第一：'+leaders.map(m=>m.t).join('、'):'目前領先：'+leaders[0].t;
+  $('leadText').textContent=T===0?'成為第一個投票的人吧。':`共 ${T} 票，領先者拿下 ${Math.round(topV/T*100)}% 的票。`;
+  $('bars').innerHTML=sorted.map(m=>{const v=state.votes[m.id]|0;return `<div class="row${v===topV&&v>0?' top':''}"><span class="n">${esc(m.t)}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><span class="v">${v}</span></div>`}).join('');
+}
+
+function buildDoc(){
+  const json=JSON.stringify(state).replace(/</g,'\\u003c');
+  const html=document.documentElement.cloneNode(false);
+  return '<!DOCTYPE html>\n'+TEMPLATE.replace('__STATE__',json);
+}
+const TEMPLATE=(()=>{
+  const head=document.head.cloneNode(true);
+  head.querySelectorAll('script,link[rel=stylesheet]~*:not(style):not(meta):not(title):not(link)').forEach(n=>n.remove());
+  return null;
+})();
+
+async function vote(id){
+  if(busy||id===mine)return;
+  const prev=mine;
+  if(prev)state.votes[prev]=Math.max(0,(state.votes[prev]|0)-1);
+  state.votes[id]=(state.votes[id]|0)+1;
+  mine=id;
+  try{localStorage.setItem(KEY,id)}catch(e){}
+  if(!art){render();return}
+  busy=true;render();$('status').textContent='儲存中…';
+  try{await art.publish(PAGE())}
+  catch(e){
+    state.votes[id]--;if(prev)state.votes[prev]++;mine=prev;
+    try{prev?localStorage.setItem(KEY,prev):localStorage.removeItem(KEY)}catch(_){}
+    const code=e&&(e.code||e.name||e.message)||'';
+    $('status').textContent=/conflict/i.test(code)?'剛好有人同時投票，請再點一次。':/not_granted|not_writer/i.test(code)?'你目前只能檢視，無法投票。':'儲存失敗，請稍後再試。';
+  }
+  busy=false;render();
+}
+
+function PAGE(){
+  const json=JSON.stringify(state).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n'+SRC.replace(/(<script type="application\/json" id="state">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+json+b);
+}
+let SRC='';
+
+document.addEventListener('click',e=>{const b=e.target.closest('.vote');if(b)vote(b.dataset.id)});
+render();
+
+(async()=>{
+  try{
+    const r=await fetch(location.href,{cache:'no-store'});
+    if(r.ok){const t=await r.text();if(t.includes('id="state"'))SRC=t.replace(/^<!DOCTYPE html>\s*/i,'')}
+  }catch(e){}
+  try{art=await window.claude?.use?.('artifact')}catch(e){art=null}
+  if(!art||!SRC){art=null;$('status').textContent='此網頁版的票數只會存在你自己的瀏覽器裡。';$('foot').textContent='票數暫存在你的瀏覽器，其他人看不到你的投票。'}
+})();
+}
+</script>
+</body>
+</html>
