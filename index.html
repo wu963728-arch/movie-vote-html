@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>電影投票</title>
-<meta name="claude:search" content="一個電影投票網站：列出十二部浪漫、奇幻與冒險電影，每部附上年份、導演與簡短介紹。每部電影都能用 +1 和 -1 按鈕隨時加票或減票，下方以長條圖即時顯示排名與票數。深藍底、大片名與沙金色按鈕，每部電影配一張插圖，像電影海報。">
+<meta name="claude:search" content="一個電影投票網站：列出十二部浪漫、奇幻與冒險電影，每部附上年份、導演與簡短介紹。每部電影都能用 +1 和 -1 按鈕隨時加票或減票，下方以長條圖即時顯示排名與票數。深藍底、大片名與沙金色按鈕，每部電影配一張電影形象圖，像電影海報。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -31,7 +31,7 @@ h1{font-size:clamp(48px,9vw,112px);line-height:1.1}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:48px 32px;padding-top:36px;padding-bottom:64px}
 .card{display:flex;flex-direction:column}
-.card>svg{width:100%;aspect-ratio:16/10}
+.pic{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--card)}
 .card h3{font-size:32px;margin-top:16px}
 .card h3.long{font-size:26px}
 .meta{font-size:16px;color:var(--pri);margin-top:4px}
@@ -79,7 +79,7 @@ footer{padding-bottom:40px;font-size:16px;color:var(--mute)}
     <div id="bars"></div>
   </div>
 </section>
-<footer><div class="wrap">票數存在你目前使用的瀏覽器裡，重新整理後仍會保留，其他人看不到。<br>插圖皆為自行繪製。本站為非官方網站，與電影公司無關。</div></footer>
+<footer><div class="wrap">票數存在你目前使用的瀏覽器裡，重新整理後仍會保留，其他人看不到。<br>電影圖片取自 Apple TV 的影片頁面，著作權屬於各電影公司。本站為非官方網站，與電影公司無關。</div></footer>
 
 <script>
 {
@@ -93,30 +93,11 @@ const MOVIES=[
  {id:"roman",t:"羅馬假期",y:1953,m:"導演 威廉·惠勒｜奧黛麗·赫本、葛雷哥萊·畢克",d:"逃離行程的公主在羅馬街頭遇上美國記者，度過一天自由又浪漫的假期。赫本憑此片拿下奧斯卡影后。"},
  {id:"hours",t:"時時刻刻",y:2002,m:"導演 史蒂芬·戴爾卓｜妮可·基嫚、茱莉安·摩爾、梅莉·史翠普",d:"三個不同年代的女性，因吳爾芙的小說《戴洛維夫人》在各自的一天裡交織。關於生命、選擇與孤獨的細膩之作。"},
  {id:"danish",t:"丹麥女孩",y:2015,m:"導演 湯姆·霍伯｜艾迪·瑞德曼、艾莉西亞·薇坎德",d:"取材自畫家莉莉·艾爾伯的真實故事，她是最早接受性別重置手術的人之一。妻子葛蕾妲一路相伴的深情與掙扎。"},
- {id:"gatao2",t:"角頭2：王者再起",y:2018,m:"導演 李運傑｜台灣黑幫片",d:"延續《角頭》的世界，描寫地方角頭之間的兄弟情義、恩怨與世代交替，充滿台味與江湖氣的動作劇情片。"},
+ {id:"gatao2",t:"角頭2：王者再起",y:2018,m:"導演 顏正國｜台灣黑幫片",d:"延續《角頭》的世界，描寫地方角頭之間的兄弟情義、恩怨與世代交替，充滿台味與江湖氣的動作劇情片。"},
  {id:"pirates",t:"神鬼奇航",y:2003,m:"導演 高爾·韋賓斯基｜強尼·戴普、奧蘭多·布魯、綺拉·奈特莉",d:"古怪又機靈的傑克船長，與鐵匠威爾聯手追擊受詛咒的黑珍珠號，搶救被擄走的伊莉莎白。熱鬧的海盜冒險。"},
  {id:"josee",t:"喬瑟與虎與魚群（動畫）",y:2020,m:"導演 田村幸太郎｜改編自田邊聖子短篇",d:"坐輪椅、嚮往大海的女孩喬瑟，遇上夢想潛水的大學生恒夫。兩人彼此陪伴，一起走出各自的困境。"}
 ];
 
-// 每部電影的插圖，皆為自行繪製（畫布 320x200）
-const tri=(x,y,w,h,f)=>`<path d="M${x-w/2} ${y}L${x} ${y-h}L${x+w/2} ${y}z" fill="${f}"/>`;
-const dots=(f,...p)=>p.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r||1.6}" fill="${f}"/>`).join('');
-const sky=(a,b)=>{const id='g'+a.slice(1)+b.slice(1);return `<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path fill="url(#${id})" d="M0 0h320v200H0z"/>`};
-const pine=(x,y,s,f)=>tri(x,y,44*s,46*s,f)+tri(x,y-24*s,36*s,42*s,f)+tri(x,y-48*s,26*s,36*s,f);
-const ART={
-twilight:sky('#24414a','#6d8c8a')+'<circle cx="214" cy="64" r="36" fill="#f3ead0"/>'+[10,56,104,150,196,244,290].map((x,i)=>pine(x,172,1+i%3*.18,'#2b4f50')).join('')+[-4,36,82,238,284,322].map((x,i)=>pine(x,206,1.35+i%2*.3,'#10282d')).join('')+'<path d="M0 190q160-18 320 0v10H0z" fill="#10282d"/><path d="M160 158c-8-7-17-3-17 6 0 11 9 20 17 20s17-9 17-20c0-9-9-13-17-6z" fill="#c9423f"/><path d="M160 158q0-9 7-12" stroke="#e0c684" stroke-width="3" fill="none"/>',
-titanic:sky('#0c2244','#3b6f92')+dots('#fff',[30,30],[70,62],[104,22],[250,28],[292,58],[222,50])+'<path d="M0 150h320v50H0z" fill="#123f5c"/><path d="M246 150l20-46 18 14 22 32z" fill="#e6f3f8"/><path d="M266 104l4 46h-24z" fill="#b5d5e3"/>'+[92,124,156].map(x=>`<path d="M${x} 62h16v36h-16z" fill="#d49a48"/><path d="M${x} 62h16v9h-16z" fill="#171b22"/>`).join('')+'<path d="M66 96h132v14H66zM54 110h160v14H54z" fill="#f5efe0"/><path d="M28 124h206l-22 36H46z" fill="#171d27"/><path d="M42 152h175l-5 8H46z" fill="#b8332c"/>'+dots('#ffdc8a',...[70,88,106,124,142,160,178,196].map(x=>[x,117,2.6]))+'<path d="M0 162q40-8 80 0t80 0 80 0 80 0v38H0z" fill="#0b2c45"/>',
-romeo:sky('#5b1730','#b8404f')+'<path d="M160 168C88 122 92 62 130 62c18 0 27 13 30 24 3-11 12-24 30-24 38 0 42 60-30 106z" fill="#f0c27a"/><path d="M154 82h12v18h18v12h-18v34h-12v-34h-18v-12h18z" fill="#7c1e35"/>'+[[60,-1],[260,1]].map(([x,d])=>`<path d="M${x} 200V122" stroke="#f7e6cf" stroke-width="12"/><path d="M${x} 100q-16 14 0 26 16-12 0-26" fill="#ffe08e"/>`).join('')+'<path d="M20 200v-24h80v24zM220 200v-24h80v24z" fill="#3a0d1e"/>',
-narnia:sky('#27496f','#a9c8dc')+dots('#fff',[24,30],[62,72],[96,24],[122,96],[206,26],[236,82],[272,38],[302,92],[42,120],[190,60])+[24,72,250,298].map((x,i)=>pine(x,172,1.2+i%2*.25,'#3f6b85')).join('')+'<path d="M0 168q90-26 170-6t150-8v46H0z" fill="#f3f8fb"/><circle cx="160" cy="62" r="46" fill="#ffe7a3" opacity=".28"/><path d="M156 86h8v84h-8zM146 166h28v8h-28z" fill="#182836"/><path d="M144 44h32l-6 40h-20z" fill="#ffd977"/><path d="M144 44h32l-6 40h-20zM140 44h40L160 28z" fill="none" stroke="#182836" stroke-width="5" stroke-linejoin="round"/>',
-maze:sky('#2c4a4c','#d9b77a')+'<path d="M0 0h104v200H0zM216 0h104v200H216z" fill="#4d5a55"/><path d="M104 0l30 44v112l-30 44zM216 0l-30 44v112l30 44z" fill="#2c3835"/><path d="M134 156h52l30 44H104z" fill="#8b7b58"/><path d="M0 50h104M0 100h104M0 150h104M216 50h104M216 100h104M216 150h104M52 0v50M26 50v50M78 100v50M52 150v50M268 0v50M294 50v50M242 100v50M268 150v50" stroke="#36423e" stroke-width="3"/><path d="M0 0h42q-6 34-18 62-4-26-14-34-2 40-10 58zM320 0h-50q8 30 20 48 4-18 10-22 8 44 20 66z" fill="#5f8250"/><circle cx="160" cy="124" r="7" fill="#16201f"/><path d="M153 133h14l3 22-5 2 4 19h-7l-3-14-6 14h-7l6-22z" fill="#16201f"/>',
-lotr:sky('#2a1a2c','#c4562f')+tri(66,170,190,96,'#4b2430')+tri(262,170,200,110,'#4b2430')+'<path d="M84 180L142 64h36l58 116z" fill="#2b151e"/><path d="M142 64h36l-7 12-9-5-9 8z" fill="#ffb04a"/><path d="M158 74l7 28-9 22 11 56" stroke="#ff8a3a" stroke-width="5" fill="none"/><path d="M0 172q160-18 320 0v28H0z" fill="#190d14"/><ellipse cx="160" cy="142" rx="50" ry="34" fill="none" stroke="#8a5a1c" stroke-width="17"/><ellipse cx="160" cy="139" rx="50" ry="34" fill="none" stroke="#efc15a" stroke-width="13"/><path d="M116 124q16-20 44-20" stroke="#fff3c4" stroke-width="4" fill="none" stroke-linecap="round"/>',
-roman:sky('#e2a765','#f6dfb3')+'<circle cx="252" cy="52" r="22" fill="#fff4d6"/><path d="M36 160V74q124-34 248 6v80z" fill="#b98456"/><path d="M36 74q124-34 248 6v10q-124-38-248-6zM36 118h248v7H36z" fill="#93613c"/>'+[52,84,116,148,180,212,244].map(x=>`<path d="M${x} 114V98q10-14 20 0v16zM${x} 160v-20q10-14 20 0v20z" fill="#5f3b27"/>`).join('')+'<path d="M0 158h320v42H0z" fill="#7a6a58"/><g fill="none" stroke="#1d262d" stroke-width="6"><circle cx="126" cy="178" r="12"/><circle cx="198" cy="178" r="12"/></g><path d="M108 170q4-24 30-22h16l6 18h16l8-38h-10v-6h18l12 50h-14q-4 6-14 6h-30q0-12-14-12t-24 4z" fill="#3f8f86"/><path d="M120 140h38v8h-38z" fill="#4a2c20"/>',
-hours:sky('#3a3a5c','#8c84a8')+'<path d="M0 164h320v36H0z" fill="#26263f"/><circle cx="124" cy="98" r="62" fill="#e0c684"/><circle cx="124" cy="98" r="53" fill="#f8f3e6"/><path d="M124 52v9M124 135v9M78 98h9M161 98h9" stroke="#26263f" stroke-width="5"/><path d="M124 98V66M124 98l24 14" stroke="#26263f" stroke-width="6" stroke-linecap="round"/><path d="M238 128q-6-30-18-46M240 128V66M242 128q6-26 20-40" stroke="#6f9a77" stroke-width="4" fill="none"/>'+[[218,76],[240,56],[264,82]].map(([x,y])=>dots('#f1d6de',[x-8,y,8],[x+8,y,8],[x,y-8,8],[x,y+8,8])+dots('#d28a4c',[x,y,5])).join('')+'<path d="M220 122h40l-6 48h-28z" fill="#b9d3dd"/>',
-danish:sky('#7d4a45','#d9a07c')+'<path d="M0 168h320v32H0z" fill="#4e2a28"/><path d="M160 20L110 190M160 20l50 170M160 20v160" stroke="#3a1e1c" stroke-width="7"/><path d="M92 40h136v104H92z" fill="#f7eddc"/><path d="M100 48h120v64q-60-22-120 6z" fill="#a9c6cf"/><path d="M100 118q60-28 120-6v24H100z" fill="#6f9490"/><path d="M84 144h152v8H84z" fill="#3a1e1c"/><path d="M160 92c-20-22-40-14-40 0s20 20 40 0c20 20 40 14 40 0s-20-22-40 0zM158 92l-14 38M162 92l16 38" fill="#c5485a" stroke="#c5485a" stroke-width="5" stroke-linejoin="round"/><path d="M270 168l8-60M286 168l-2-52" stroke="#e0c684" stroke-width="4"/><path d="M262 152h36l-4 34h-28z" fill="#8fb0c9"/>',
-gatao2:sky('#2a0d12','#8c2a25')+'<path d="M70 112h180v88H70z" fill="#4b1518"/><path d="M30 104q30-4 48-32h164q18 28 48 32l-8 14H38z" fill="#d08a3a"/><path d="M78 72h164l8 12H70z" fill="#f0b95c"/><path d="M160 58l12 14h-24z" fill="#f0b95c"/><path d="M84 118h12v82H84zM224 118h12v82h-12z" fill="#c23b30"/><path d="M130 200v-60h60v60z" fill="#1c080b"/><path d="M158 140h4v60h-4z" fill="#d08a3a"/>'+[42,278].map(x=>`<path d="M${x} 112v14M${x} 164v16" stroke="#f0b95c" stroke-width="3"/><ellipse cx="${x}" cy="145" rx="23" ry="20" fill="#e2483a"/><path d="M${x-9} 126h18M${x-9} 164h18" stroke="#f0b95c" stroke-width="5"/><path d="M${x-9} 128q-7 17 0 34M${x+9} 128q7 17 0 34" stroke="#a82a24" stroke-width="2" fill="none"/>`).join(''),
-pirates:sky('#17383f','#5f9a90')+'<circle cx="82" cy="58" r="30" fill="#f1e6bf"/><path d="M130 150V28M186 150V18M236 150V44" stroke="#2a1b14" stroke-width="6"/><path d="M104 40h52q10 24 0 46h-56q12-22 4-46zM102 92h56q10 20 0 38h-60q12-18 4-38zM160 30h54q10 26 0 50h-58q12-24 4-50zM158 86h58q10 22 0 44h-62q12-22 4-44zM216 54h42q8 20 0 38h-44q8-18 2-38zM216 98h44q8 16 0 32h-46q8-16 2-32z" fill="#151b20"/><path d="M186 18l24 7-24 8z" fill="#c23b30"/><path d="M70 138l24 8h150l34-16-20 42H100z" fill="#4a2e1f"/><path d="M94 146h150l12-6-3 10H97z" fill="#e0c684"/><path d="M0 166q40-10 80 0t80 0 80 0 80 0v34H0z" fill="#103038"/><path d="M0 182q40-8 80 0t80 0 80 0 80 0" stroke="#5f9a90" stroke-width="3" fill="none"/>',
-josee:sky('#8fd0e6','#1c5f94')+dots('#e8f8ff',[40,150,5],[52,124,3],[280,60,6],[268,36,3],[296,92,4])+[[214,96,1.5,'#f29a55'],[94,64,.9,'#ffd977'],[70,128,.7,'#f6f1e2'],[262,150,.8,'#ffd977']].map(([x,y,s,f])=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-36 0q32-34 64 0-32 34-64 0zM20 0l26-18v36z" fill="${f}"/><path d="M-8-15q8 15 0 30M6-14q8 14 0 28" stroke="#fff" stroke-width="4" fill="none" opacity=".75"/><circle cx="-22" cy="-3" r="3.500" fill="#14324a"/></g>`).join('')+'<path d="M0 176q80-22 160-2t160-6v32H0z" fill="#e8d3a2"/><path d="M34 182q-14-20 0-38 14-16 4-34M54 180q12-16 2-32" stroke="#2f8f7f" stroke-width="7" fill="none" stroke-linecap="round"/>'
-};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEY='movievote-counts';
@@ -137,14 +118,15 @@ function total(){return MOVIES.reduce((a,m)=>a+votes[m.id],0)}
 function render(){
   const T=total();
   $('tally').innerHTML=`${MOVIES.length} 部電影，目前共 ${T} 票`;
-  $('grid').innerHTML=MOVIES.map(m=>{
+  if(!$('grid').children.length)$('grid').innerHTML=MOVIES.map(m=>{
     const v=votes[m.id];
     return `<article class="card">
-      <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[m.id]}</svg>
+      <img class="pic" src="images/${m.id}.jpg" width="960" height="540" alt="《${esc(m.t)}》電影形象圖" decoding="sync">
       <h3${m.t.length>8?' class="long"':''}>${esc(m.t)}</h3><p class="meta">${m.y} 年｜${esc(m.m)}</p><p class="desc">${esc(m.d)}</p>
       <div class="foot"><span class="count"><b>${v}</b> 票</span>
       <span class="votes"><button class="vote" data-id="${m.id}" data-step="-1" aria-label="${esc(m.t)} 減一票" ${v?'':'disabled'}>-1</button>
       <button class="vote plus" data-id="${m.id}" data-step="1" aria-label="${esc(m.t)} 加一票">+1</button></span></div></article>`}).join('');
+  for(const m of MOVIES){const c=document.querySelector(`.vote[data-id="${m.id}"]`).closest('.card');c.querySelector('.count b').textContent=votes[m.id];c.querySelector('[data-step="-1"]').disabled=!votes[m.id]}
   const sorted=[...MOVIES].sort((a,b)=>votes[b.id]-votes[a.id]);
   const max=Math.max(1,...sorted.map(m=>votes[m.id]));
   const topV=votes[sorted[0].id];
